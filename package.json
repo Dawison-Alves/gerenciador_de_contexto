@@ -1,0 +1,51 @@
+{
+  "name": "painel-de-contexto",
+  "version": "0.1.0",
+  "description": "Painel de contexto — leitor desktop portátil de pendencias.md e estado-atual.md",
+  "private": true,
+  "author": "Dawison",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test testes/leitor.test.js",
+    "smoke": "node testes/smoke-electron.js",
+    "dist": "electron-builder --win dir",
+    "dist:portable": "electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "build": {
+    "appId": "br.com.painelcontexto.app",
+    "productName": "Painel de Contexto",
+    "directories": {
+      "output": "dist"
+    },
+    "asar": true,
+    "files": [
+      "electron/**/*",
+      "nucleo/**/*",
+      "tela/**/*",
+      "favicon.ico",
+      "package.json"
+    ],
+    "win": {
+      "icon": "favicon.ico",
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "PainelContexto-portatil-${version}.exe"
+    }
+  }
+}
