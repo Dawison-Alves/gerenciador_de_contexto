@@ -1,6 +1,6 @@
 {
   "name": "painel-de-contexto",
-  "version": "0.1.0",
+  "version": "0.12.0",
   "description": "Painel de contexto — leitor desktop portátil de pendencias.md e estado-atual.md",
   "private": true,
   "author": "Dawison",

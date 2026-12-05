@@ -1,5 +1,9 @@
 # Painel de contexto — documentação para o agente
 
+> **Versão 0.1 (legada).** Documentação original da versão web em PHP,
+> preservada em `old/`. A versão atual é a desktop (Electron); a documentação
+> vigente fica em `documentacao.md` na raiz.
+>
 > Documento de referência para o agente de IA (OpenCode). Descreve o que o painel
 > é, como funciona por dentro, o que ele lê, o que ele nunca faz e como alterá-lo
 > com segurança. **Não é um arquivo de regras do projeto**: as regras de
@@ -16,11 +20,6 @@
 >    usarem. Isso pesa nas decisões de código, segurança e conteúdo.
 >
 > Os itens 2, 3 e 4 estão descritos na seção 12 e **ainda não foram implementados**.
->
-> **Versão desktop (Electron):** implementada em paralelo a esta versão web, em
-> `electron/`, `nucleo/`, `tela/` e `testes/`. Arquitetura, comandos e estado
-> ficam em `DESKTOP.md`. Este documento continua sendo a referência da versão web
-> em PHP; o contrato de leitura dos `.md` vale para as duas.
 
 ## 1. O que é
 
@@ -46,7 +45,6 @@ jornada (`estado-atual.md`).
 | Escolher pasta e ler `pendencias.md` + `estado-atual.md` | Implementado |
 | Mostrar pendências formatadas, filtros, atualização automática | Implementado |
 | Iniciar por `.bat` e encerrar pelo botão | Implementado |
-| **App desktop portátil (Electron)** | Implementado (Fase 1) — ver `DESKTOP.md` |
 | Pasta `instrucoes/` como armazenamento dos arquivos futuros | Criada pelo usuário (conteúdo não analisado aqui; ainda não faz parte do projeto real) |
 | Gerenciador: editar ativamente os arquivos de contexto | **Futuro** |
 | Painel de opções por pasta (detectar o que existe) | **Planejado** |
@@ -104,9 +102,6 @@ painel-contexto/
 ```
 
 Dono de cada responsabilidade:
-
-A versão desktop tem estrutura própria (`electron/`, `nucleo/`, `tela/`,
-`testes/`) e é documentada em `DESKTOP.md`; ela não altera os arquivos acima.
 
 | Responsabilidade | Arquivo |
 |---|---|
