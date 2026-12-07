@@ -13,6 +13,7 @@ const path = require('node:path');
 
 const RAIZ = path.join(__dirname, '..');
 const ALVO = path.join(RAIZ, 'testes', 'fixtures', 'projeto');
+const PACOTE = require('../package.json');
 const EXE = process.argv[2] ? path.resolve(process.argv[2]) : require('electron');
 const EMPACOTADO = Boolean(process.argv[2]);
 const PORTA = EMPACOTADO ? 9224 : 9223;
@@ -100,7 +101,9 @@ async function esperarPonte(ws) {
 }
 
 async function principal() {
-    const pastaDados = fs.mkdtempSync(path.join(os.tmpdir(), 'painel-smoke-'));
+    const pastaDados = fs.mkdtempSync(path.join(os.tmpdir(), 'gerenciador-smoke-'));
+    const pastaProjeto = fs.mkdtempSync(path.join(os.tmpdir(), 'gerenciador-projeto-'));
+    fs.cpSync(ALVO, pastaProjeto, { recursive: true });
     const argumentos = EMPACOTADO
         ? [`--remote-debugging-port=${PORTA}`, `--user-data-dir=${pastaDados}`]
         : ['.', `--remote-debugging-port=${PORTA}`, `--user-data-dir=${pastaDados}`];
@@ -124,13 +127,32 @@ async function principal() {
             });
             const resposta = await window.painel.ler(${JSON.stringify(ALVO)});
             if (!resposta.ok) return { erro: resposta.erro };
+            const versao = await window.painel.versao();
+            const temporario = await window.painel.ler(${JSON.stringify(pastaProjeto)});
+            if (!temporario.ok) return { erro: temporario.erro };
+            const alteracao = await window.painel.alterarStatus(
+                ${JSON.stringify(pastaProjeto)},
+                'P-001',
+                'concluido',
+                temporario.dados.revisao
+            );
+            if (!alteracao.ok) return { erro: alteracao.erro };
+            const depois = await window.painel.ler(${JSON.stringify(pastaProjeto)});
+            if (!depois.ok) return { erro: depois.erro };
+            const p001 = depois.dados.pendencias.ativas.find((item) => item.id === 'P-001');
             return {
                 titulo: document.title,
                 ponte: typeof window.painel,
+                versao,
+                temRodape: Boolean(document.getElementById('versao')),
                 contexto: resposta.dados.contexto,
                 ativas: resposta.dados.pendencias.ativasCalculadas,
                 dia: resposta.dados.estado.yaml.dia_de_trabalho,
                 primeira: resposta.dados.pendencias.ativas[0] && resposta.dados.pendencias.ativas[0].id,
+                alteracao: alteracao.dados.alterado,
+                ativasDepois: depois.dados.pendencias.ativasCalculadas,
+                statusP001: p001 ? p001.status : null,
+                ativasDeclaradasDepois: depois.dados.pendencias.ativasDeclaradas,
             };
         })()`;
 
@@ -148,11 +170,17 @@ async function principal() {
         }
 
         const esperado = {
-            titulo: 'Painel de contexto',
+            titulo: 'Gerenciador de Contexto',
             ponte: 'object',
+            versao: PACOTE.version,
+            temRodape: true,
             ativas: 3,
             dia: '2026-01-07',
             primeira: 'P-001',
+            alteracao: true,
+            ativasDepois: 2,
+            statusP001: 'concluido',
+            ativasDeclaradasDepois: 2,
         };
         for (const [chave, valor] of Object.entries(esperado)) {
             if (resultado[chave] !== valor) {
@@ -175,6 +203,7 @@ async function principal() {
         await encerrarArvore(processo);
         await esperar(400);
         fs.rmSync(pastaDados, { recursive: true, force: true });
+        fs.rmSync(pastaProjeto, { recursive: true, force: true });
     }
 
     if (falha) {

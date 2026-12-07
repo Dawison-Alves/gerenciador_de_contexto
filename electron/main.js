@@ -4,8 +4,9 @@ const { app, BrowserWindow, dialog, ipcMain, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const leitor = require('../nucleo/leitor');
+const gravador = require('../nucleo/gravador');
 
-app.setName('Painel de Contexto');
+app.setName('Gerenciador de Contexto');
 
 /**
  * Portátil: guarda os dados ao lado do executável, nunca em AppData.
@@ -33,7 +34,7 @@ function criarJanela() {
         height: 800,
         minWidth: 720,
         minHeight: 520,
-        title: 'Painel de contexto',
+        title: 'Gerenciador de Contexto',
         backgroundColor: '#f4f5f7',
         icon: path.join(__dirname, '..', 'favicon.ico'),
         show: false,
@@ -78,13 +79,15 @@ function registrarIpc() {
                         + 'Escolha a raiz do projeto ou a própria pasta do contexto.',
                 };
             }
+            const caminhoPendencias = path.join(resolvida.contexto, 'pendencias.md');
             return {
                 ok: true,
                 dados: {
                     raiz: resolvida.raiz,
                     contexto: resolvida.contexto,
                     estado: leitor.lerEstado(path.join(resolvida.contexto, 'estado-atual.md')),
-                    pendencias: leitor.lerPendencias(path.join(resolvida.contexto, 'pendencias.md')),
+                    pendencias: leitor.lerPendencias(caminhoPendencias),
+                    revisao: gravador.revisao(caminhoPendencias),
                     lidoEm: leitor.agora(),
                 },
             };
@@ -92,6 +95,29 @@ function registrarIpc() {
             return { ok: false, erro: erro.message };
         }
     });
+
+    ipcMain.handle('painel:alterarStatus', (_evento, entrada) => {
+        try {
+            const pedido = entrada && typeof entrada === 'object' ? entrada : {};
+            const resolvida = leitor.resolverPasta(texto(pedido.pasta));
+            if (resolvida === null) {
+                return { ok: false, erro: 'Pasta do contexto não encontrada.' };
+            }
+            return {
+                ok: true,
+                dados: gravador.alterarStatus(
+                    path.join(resolvida.contexto, 'pendencias.md'),
+                    texto(pedido.id),
+                    texto(pedido.status),
+                    pedido.revisao && typeof pedido.revisao === 'object' ? pedido.revisao : null,
+                ),
+            };
+        } catch (erro) {
+            return { ok: false, erro: erro.message };
+        }
+    });
+
+    ipcMain.handle('painel:versao', () => app.getVersion());
 
     ipcMain.handle('painel:listar', (_evento, pasta) => {
         try {

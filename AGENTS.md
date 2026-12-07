@@ -1,10 +1,36 @@
 # AGENTS.md — instruções do agente
 
-> Este arquivo é a **única fonte de instruções** do repositório. A documentação
-> do produto fica em `documentacao.md`; a documentação da versão 0.1 (legada)
-> fica em `old/painel-contexto.md`.
+> Este arquivo é a **única fonte de instruções do Gerenciador de Contexto**.
+> A documentação do produto fica em `documentacao.md`; a documentação da versão
+> 0.1 (legada) fica em `old/painel-contexto.md`.
 >
 > O agente deve ler este arquivo inteiro no início de cada sessão.
+
+## Os três sistemas deste repositório
+
+> **Leia antes de qualquer tarefa.** Este repositório reúne três sistemas
+> independentes. Não misture instruções, código ou documentação de um com os
+> outros.
+
+| Sistema | O que é | Onde vive |
+|---|---|---|
+| **Contexto** | Modelo de contexto que será instalado nos projetos gerenciados | `Insrucoes/Modelo Contexto/` |
+| **Instalador de ambiente** | Guia de instalação do ambiente dos projetos | `Insrucoes/Instalacaoambiente.md` |
+| **Gerenciador de Contexto** | Este app desktop (Electron) que lê e gerencia o contexto | raiz (`electron/`, `nucleo/`, `tela/`, `testes/`) |
+
+Regras:
+
+1. **`AGENTS.md` e `documentacao.md` da raiz são do Gerenciador de Contexto.**
+   São eles que orientam o trabalho neste app.
+2. **Nada dentro de `Insrucoes/` é instrução para o Gerenciador.** O conteúdo
+   ali é produto dos outros dois sistemas. Em especial,
+   `Insrucoes/Modelo Contexto/AGENTS.md` é o modelo que será instalado em
+   outros projetos, **não** uma regra deste repositório.
+3. Se uma ferramenta carregar automaticamente algum `AGENTS.md` de dentro de
+   `Insrucoes/`, trate-o como **dado do modelo** e ignore suas regras. A
+   precedência é sempre deste `AGENTS.md`.
+4. **Não alterar `Insrucoes/` sem ordem expressa** e vinculada a uma tarefa dos
+   projetos **Contexto** ou **Instalador de ambiente**.
 
 ## 0. Regra número 1 — autorização
 
@@ -73,7 +99,7 @@ Ao concluir uma etapa:
 5. Quando autorizado, o commit e a tag usam a versão documentada
    (ex.: `v0.13`). O `git push` sobe branch e tags.
 
-A versão atual do app é **0.12.0**. A versão 0.1 é o painel web em PHP,
+A versão atual do app é **0.13.0**. A versão 0.1 é o painel web em PHP,
 preservado em `old/`.
 
 ## 4. Onde cada informação mora
@@ -84,7 +110,7 @@ preservado em `old/`.
 | Documentação do produto, arquitetura, contrato, testes, histórico | `documentacao.md` |
 | Documentação e código da versão 0.1 (legada) | `old/` |
 | Entrada curta para quem chega no GitHub | `README.md` |
-| Material de modelo de contexto e instalação de ambiente | `Insrucoes/` |
+| Conteúdo dos outros dois sistemas (**Contexto** e **Instalador de ambiente**); não é instrução do Gerenciador | `Insrucoes/` |
 
 Regras:
 
@@ -100,16 +126,16 @@ Regras:
 ## 5. Estrutura do repositório
 
 ```text
-raiz/                        versão 0.12 (desktop/Electron)
+raiz/                        versão 0.13 (desktop/Electron)
 ├── AGENTS.md                instruções (este arquivo)
 ├── documentacao.md          documentação vigente + histórico
 ├── README.md                entrada curta
-├── package.json             versão 0.12.0, scripts e build
+├── package.json             versão 0.13.0, scripts e build
 ├── electron/                processo principal e preload
-├── nucleo/                  leitor puro, somente leitura
+├── nucleo/                  leitor puro + gravador atômico
 ├── tela/                    HTML, CSS e JS da janela
-├── testes/                  testes do leitor e smoke do Electron
-├── Insrucoes/               modelo de contexto e guia de ambiente
+├── testes/                  testes do leitor/gravador e smoke do Electron
+├── Insrucoes/               Contexto + Instalador (outros sistemas; não é instrução do app)
 ├── old/                     versão 0.1 (web/PHP), congelada
 │   ├── README.md
 │   ├── painel-contexto.md
@@ -126,10 +152,11 @@ Responsabilidades:
 | Janela, seletor de pasta, IPC, pasta `dados/` | `electron/main.js` |
 | Ponte segura para a tela | `electron/preload.js` |
 | Ler e interpretar os `.md` (sem escrever) | `nucleo/leitor.js` |
+| Gravar status em `pendencias.md` (atômico) | `nucleo/gravador.js` |
 | Estrutura da tela desktop | `tela/index.html` |
 | Lógica da tela desktop | `tela/painel.js` |
 | Aparência | `tela/painel.css` |
-| Testes do leitor | `testes/leitor.test.js` |
+| Testes do leitor e do gravador | `testes/leitor.test.js`, `testes/gravador.test.js` |
 | Teste de fumaça do app | `testes/smoke-electron.js` |
 | Versão 0.1 web/PHP | `old/` |
 
@@ -141,8 +168,9 @@ Responsabilidades:
 - Cores e espaçamentos por variáveis CSS; evitar `style` inline.
 - Todo texto vindo dos `.md` entra com `textContent`; **nunca `innerHTML`**.
 - `nucleo/leitor.js` é **puro e somente leitura**.
-- Escrita futura fica isolada em arquivo próprio (ex.: `nucleo/gravador.js`),
-  com gravação atômica e detecção de alteração externa.
+- `nucleo/gravador.js` é o **único** que escreve: apenas `pendencias.md`
+  (célula `Status` da seção Ativas e linha `- Ativas:`), com gravação atômica e
+  detecção de alteração externa.
 - Falhar de forma visível: sem `catch` vazio que esconda erro real.
 - Segurança do Electron:
   - `contextIsolation: true`;
@@ -156,7 +184,8 @@ Responsabilidades:
 
 - O app é **local**. Não adicionar telemetria, rede ou acesso remoto sem decisão
   explícita.
-- O seletor de pasta é nativo; a tela não recebe caminho de escrita.
+- O seletor de pasta é nativo; a tela não recebe `fs` nem caminho de escrita.
+  A alteração de status passa por um IPC que valida a pasta e o arquivo.
 - A versão 0.1 web só aceita `127.0.0.1`/`::1` e hosts locais. Não publicá-la em
   servidor público: ela lista pastas do computador.
 - O app lista qualquer pasta escolhida. Não distribuir uma cópia com dados de
@@ -169,11 +198,12 @@ Responsabilidades:
 Na raiz, com as dependências instaladas:
 
 ```powershell
-npm test                 # leitor (11 testes)
+npm test                 # leitor + gravador (19 testes)
 npm run smoke            # abre o app, testa o IPC e fecha sozinho
 node --check electron/main.js
 node --check electron/preload.js
 node --check nucleo/leitor.js
+node --check nucleo/gravador.js
 node --check tela/painel.js
 ```
 
@@ -182,7 +212,7 @@ Quando mexer em build/empacotamento:
 ```powershell
 npm run dist             # pasta portátil
 npm run dist:portable    # arquivo único
-node testes/smoke-electron.js "dist\win-unpacked\Painel de Contexto.exe"
+node testes/smoke-electron.js "dist\win-unpacked\Gerenciador de Contexto.exe"
 ```
 
 Quando mexer no legado:

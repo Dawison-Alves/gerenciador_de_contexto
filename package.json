@@ -1,13 +1,13 @@
 {
-  "name": "painel-de-contexto",
-  "version": "0.12.0",
-  "description": "Painel de contexto — leitor desktop portátil de pendencias.md e estado-atual.md",
+  "name": "gerenciador-de-contexto",
+  "version": "0.13.0",
+  "description": "Gerenciador de Contexto — app desktop portátil para ler e gerenciar pendencias.md e estado-atual.md",
   "private": true,
   "author": "Dawison",
   "main": "electron/main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node --test testes/leitor.test.js",
+    "test": "node --test testes/leitor.test.js testes/gravador.test.js",
     "smoke": "node testes/smoke-electron.js",
     "dist": "electron-builder --win dir",
     "dist:portable": "electron-builder --win portable"
@@ -20,8 +20,8 @@
     "node": ">=20"
   },
   "build": {
-    "appId": "br.com.painelcontexto.app",
-    "productName": "Painel de Contexto",
+    "appId": "br.com.gerenciadordecontexto.app",
+    "productName": "Gerenciador de Contexto",
     "directories": {
       "output": "dist"
     },
@@ -45,7 +45,7 @@
       ]
     },
     "portable": {
-      "artifactName": "PainelContexto-portatil-${version}.exe"
+      "artifactName": "GerenciadorDeContexto-portatil-${version}.exe"
     }
   }
 }

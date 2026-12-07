@@ -68,7 +68,7 @@ test('lerPendencias aceita o template vazio sem pendências fantasmas', () => {
 });
 
 test('lerPendencias sinaliza inconsistência na contagem declarada', () => {
-    const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'painel-contexto-'));
+    const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'gerenciador-contexto-'));
     const arquivo = path.join(pasta, 'pendencias.md');
     try {
         fs.writeFileSync(arquivo, [

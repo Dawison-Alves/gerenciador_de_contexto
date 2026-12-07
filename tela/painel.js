@@ -1,8 +1,10 @@
 'use strict';
 
-/* Painel de contexto — somente leitura. Todo texto vindo dos .md entra via textContent (nunca innerHTML). */
+/* Gerenciador de Contexto — leitura + alteração manual de status.
+   Todo texto vindo dos .md entra via textContent (nunca innerHTML). */
 
-const CHAVE_PASTA = 'painel-contexto.pasta';
+const CHAVE_PASTA = 'gerenciador-contexto.pasta';
+const CHAVE_PASTA_ANTIGA = 'painel-contexto.pasta';
 const STATUS_ATIVOS = ['pendente', 'parcial', 'analise'];
 const ROTULO_STATUS = {
     pendente: 'pendente',
@@ -11,8 +13,15 @@ const ROTULO_STATUS = {
     concluido: 'concluído',
     descartado: 'descartado',
 };
+const OPCOES_STATUS = [
+    ['pendente', 'Pendente'],
+    ['parcial', 'Parcial'],
+    ['analise', 'Análise'],
+    ['concluido', 'Concluído'],
+    ['descartado', 'Descartado'],
+];
 
-const estado = { dados: null, filtro: 'ativas', timer: null };
+const estado = { dados: null, filtro: 'ativas', timer: null, aviso: null };
 
 const $ = (seletor) => document.querySelector(seletor);
 
@@ -35,11 +44,12 @@ async function lerPasta(pasta) {
 
 /* ---------- Carregar e desenhar ---------- */
 
-async function carregar() {
-    const pasta = $('#campo-pasta').value.trim();
+async function carregar(pastaInformada, preservarAviso = false) {
+    const pasta = (typeof pastaInformada === 'string' ? pastaInformada : $('#campo-pasta').value).trim();
     const conteudo = $('#conteudo');
     if (!pasta) {
         estado.dados = null;
+        estado.aviso = null;
         $('#btn-abrir-pasta').disabled = true;
         conteudo.replaceChildren(el('p', 'vazio', 'Informe a pasta do projeto ou do contexto.'));
         return;
@@ -47,12 +57,17 @@ async function carregar() {
     try {
         const dados = await lerPasta(pasta);
         estado.dados = dados;
+        if (!preservarAviso) {
+            estado.aviso = null;
+        }
         localStorage.setItem(CHAVE_PASTA, pasta);
+        localStorage.removeItem(CHAVE_PASTA_ANTIGA);
         $('#lido-em').textContent = 'Lido em ' + dados.lidoEm + ' — ' + dados.contexto;
         $('#btn-abrir-pasta').disabled = false;
         desenhar();
     } catch (erro) {
         estado.dados = null;
+        estado.aviso = null;
         $('#lido-em').textContent = '';
         $('#btn-abrir-pasta').disabled = true;
         conteudo.replaceChildren(el('div', 'erro', erro.message));
@@ -64,6 +79,9 @@ function desenhar() {
     const conteudo = $('#conteudo');
     const partes = [];
 
+    if (estado.aviso) {
+        partes.push(el('div', 'alerta', estado.aviso));
+    }
     partes.push(desenharEstado(est));
 
     if (pendencias.ativasDeclaradas !== null && pendencias.ativasDeclaradas !== pendencias.ativasCalculadas) {
@@ -106,13 +124,15 @@ function desenharEstado(est) {
 
 function desenharResumo(p) {
     const grade = el('div', 'resumo');
+    const todas = [...p.ativas, ...p.concluidas, ...p.descartadas];
+    const contar = (status) => todas.filter((item) => item.status === status).length;
     const itens = [
         ['Ativas', p.ativasCalculadas],
-        ['Pendente', p.contagem.pendente],
-        ['Parcial', p.contagem.parcial],
-        ['Em análise', p.contagem.analise],
-        ['Concluídas', p.concluidas.length],
-        ['Descartadas', p.descartadas.length],
+        ['Pendente', contar('pendente')],
+        ['Parcial', contar('parcial')],
+        ['Em análise', contar('analise')],
+        ['Concluídas', contar('concluido')],
+        ['Descartadas', contar('descartado')],
     ];
     for (const [rotulo, valor] of itens) {
         const caixa = el('div', 'num');
@@ -202,6 +222,14 @@ function desenharCard(p) {
     cab.append(el('span', 'selo ' + p.status, ROTULO_STATUS[p.status] || p.status || 'sem status'));
     cab.append(el('span', 'selo pri', 'Pri ' + p.pri));
     if (p.origem.startsWith('anotacao')) cab.append(el('span', 'selo anotacao', 'anotação'));
+    if (estaNasAtivas(p)) {
+        const botao = el('button', 'btn-status sec', 'Alterar status');
+        botao.type = 'button';
+        botao.addEventListener('click', () => alternarPainelStatus(card, p));
+        cab.append(botao);
+    } else {
+        cab.append(el('span', 'discreto', 'status fixado pela seção'));
+    }
     card.append(cab);
 
     card.append(el('div', 'pend-titulo', p.titulo || '(sem título)'));
@@ -215,6 +243,64 @@ function desenharCard(p) {
     if (meta.children.length) card.append(meta);
 
     return card;
+}
+
+function estaNasAtivas(p) {
+    return Boolean(estado.dados && estado.dados.pendencias.ativas.includes(p));
+}
+
+function alternarPainelStatus(card, p) {
+    const aberto = card.querySelector('.status-painel');
+    if (aberto) {
+        aberto.remove();
+        return;
+    }
+    const painel = el('div', 'status-painel');
+    painel.append(el('span', 'discreto', 'Novo status:'));
+    for (const [valor, rotulo] of OPCOES_STATUS) {
+        const opcao = el('button', 'status-opcao' + (valor === p.status ? ' atual' : ''), rotulo);
+        opcao.type = 'button';
+        if (valor === p.status) {
+            opcao.disabled = true;
+        }
+        opcao.addEventListener('click', () => aplicarStatus(p, valor, painel));
+        painel.append(opcao);
+    }
+    card.append(painel);
+}
+
+async function aplicarStatus(p, novoStatus, painel) {
+    if (novoStatus === p.status) {
+        return;
+    }
+    const rotulo = ROTULO_STATUS[novoStatus] || novoStatus;
+    if ((novoStatus === 'concluido' || novoStatus === 'descartado')
+        && !window.confirm('Marcar ' + p.id + ' como ' + rotulo + '?')) {
+        return;
+    }
+
+    const pasta = estado.dados.raiz;
+    painel.querySelectorAll('button').forEach((botao) => {
+        botao.disabled = true;
+    });
+    painel.append(el('span', 'discreto', 'Salvando…'));
+
+    try {
+        const resposta = await window.painel.alterarStatus(
+            pasta,
+            p.id,
+            novoStatus,
+            estado.dados.revisao,
+        );
+        if (!resposta || !resposta.ok) {
+            throw new Error((resposta && resposta.erro) || 'Falha ao alterar o status.');
+        }
+        estado.aviso = resposta.dados && resposta.dados.aviso ? resposta.dados.aviso : null;
+        await carregar(pasta, true);
+    } catch (erro) {
+        estado.aviso = erro.message;
+        desenhar();
+    }
 }
 
 /* ---------- Escolher e abrir pasta ---------- */
@@ -242,7 +328,19 @@ async function abrirPastaAtual() {
 
 function configurarAuto(ligado) {
     clearInterval(estado.timer);
-    estado.timer = ligado ? setInterval(carregar, 10000) : null;
+    estado.timer = ligado ? setInterval(() => carregar(), 10000) : null;
+}
+
+async function mostrarVersao() {
+    const alvo = $('#versao');
+    try {
+        const versao = await window.painel.versao();
+        alvo.textContent = 'Gerenciador de Contexto · v' + versao;
+        alvo.title = 'Gerenciador de Contexto v' + versao;
+    } catch (erro) {
+        alvo.textContent = 'versão indisponível';
+        alvo.title = erro.message;
+    }
 }
 
 /* ---------- Início ---------- */
@@ -253,13 +351,17 @@ document.addEventListener('DOMContentLoaded', () => {
         carregar();
     });
     $('#btn-procurar').addEventListener('click', abrirDialogo);
-    $('#btn-atualizar').addEventListener('click', carregar);
+    $('#btn-atualizar').addEventListener('click', () => carregar());
     $('#btn-abrir-pasta').addEventListener('click', abrirPastaAtual);
     $('#auto').addEventListener('change', (e) => configurarAuto(e.target.checked));
 
-    const salva = localStorage.getItem(CHAVE_PASTA);
+    mostrarVersao();
+
+    const salva = localStorage.getItem(CHAVE_PASTA) || localStorage.getItem(CHAVE_PASTA_ANTIGA);
     if (salva) {
         $('#campo-pasta').value = salva;
+        localStorage.setItem(CHAVE_PASTA, salva);
+        localStorage.removeItem(CHAVE_PASTA_ANTIGA);
         carregar();
     }
 });

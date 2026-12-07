@@ -1,6 +1,6 @@
-# Painel de contexto — documentação
+# Gerenciador de Contexto — documentação
 
-> **Versão atual: 0.12.0** (desktop/Electron).
+> **Versão atual: 0.13.0** (desktop/Electron).
 > As regras do agente ficam em `AGENTS.md`. A documentação e o código da versão
 > 0.1 (web/PHP) ficam em `old/`.
 >
@@ -9,14 +9,32 @@
 > deve começar por **“Estado atual e próximo passo”**, **“Histórico de versões”**
 > e **“Pontos em aberto”**.
 
+## Os três sistemas do repositório
+
+Este repositório reúne três sistemas independentes:
+
+| Sistema | Papel | Onde fica |
+|---|---|---|
+| **Contexto** | Modelo de contexto instalado nos projetos gerenciados | `Insrucoes/Modelo Contexto/` |
+| **Instalador de ambiente** | Guia de instalação do ambiente dos projetos | `Insrucoes/Instalacaoambiente.md` |
+| **Gerenciador de Contexto** | Este app desktop (Electron) | raiz (`electron/`, `nucleo/`, `tela/`) |
+
+- **Este documento e o `AGENTS.md` da raiz são do Gerenciador de Contexto.**
+- O conteúdo de `Insrucoes/` é **produto dos outros dois sistemas**; não é
+  instrução nem documentação do Gerenciador. Em especial, o `AGENTS.md` dentro
+  de `Insrucoes/Modelo Contexto/` é o modelo a ser instalado em outros
+  projetos.
+- **`Insrucoes/` só é alterado em tarefa expressa** dos projetos Contexto ou
+  Instalador de ambiente. A regra de precedência está no `AGENTS.md` da raiz.
+
 ## Estado atual e próximo passo
 
 | Campo | Valor |
 |---|---|
-| Versão | **0.12.0** |
-| Natureza | Desktop portátil (Electron), **somente leitura** |
-| Última etapa concluída | 0.12 — Fase 1 do desktop + reestruturação do repositório |
-| Testes | `npm test` (11), `npm run smoke`, smoke do app empacotado e do `.exe` único |
+| Versão | **0.13.0** |
+| Natureza | Desktop portátil (Electron), leitura + **alteração manual de status** |
+| Última etapa concluída | 0.13 — alteração de status (Opção A) + renomeação visível + rodapé de versão |
+| Testes | `npm test` (19), `npm run smoke`, smoke do app empacotado e do `.exe` único |
 | Próximo passo | **Fase 2**: `fs.watch`, memória de janela, `.zip` da pasta portátil e atalho |
 | Bloqueios | Nenhum |
 | Commit | Aguardando o comando `PODE COMMITAR` |
@@ -27,12 +45,16 @@ O que já funciona:
 - leitura de `pendencias.md` + `estado-atual.md` com o mesmo contrato da 0.1;
 - cards, filtros, contadores, anotações, alerta de inconsistência e tema
   claro/escuro;
+- **alteração manual de status** de uma pendência da seção Ativas, com gravação
+  atômica e detecção de alteração externa;
+- rodapé fixo com a versão em uso;
 - pasta `dados/` ao lado do executável;
 - build em pasta portátil e em arquivo único.
 
 O que **não** existe ainda:
 
-- edição/gravação nos arquivos do contexto;
+- edição de qualquer outro campo ou arquivo além do `Status` em `pendencias.md`;
+- mover linhas entre Ativas/Concluídas/Descartadas (a Opção A não move);
 - instalação de contexto em projetos novos;
 - atualização automática do app;
 - `fs.watch` (hoje o auto-refresh é polling de 10 s);
@@ -40,21 +62,22 @@ O que **não** existe ainda:
 
 ## 1. O que é
 
-Leitor **somente leitura** que mostra as pendências de um sistema de contexto
-baseado em texto (`pendencias.md` e `estado-atual.md`). O painel dá um quadro
-visual (status, prioridade, origem, filtros) sem custo de tokens: quem lê é o
-app, não o agente.
+Gerenciador local que mostra as pendências de um sistema de contexto baseado em
+texto (`pendencias.md` e `estado-atual.md`) e permite **alterar manualmente o
+status** de cada pendência. O painel dá um quadro visual (status, prioridade,
+origem, filtros) sem custo de tokens: quem lê é o app, não o agente.
 
 | Versão | Stack | Estado | Onde |
 |---|---|---|---|
-| **0.12** | Electron + Node + HTML/CSS/JS | **Atual** | raiz do repositório |
+| **0.13** | Electron + Node + HTML/CSS/JS | **Atual** | raiz do repositório |
 | 0.1 | PHP + CSS + JS, servidor embutido | Legada, congelada | `old/` |
 
 Princípios que valem para as duas:
 
 - **Ferramenta externa**: não é copiada para dentro de um projeto. Existe uma
   única cópia que aponta para qualquer projeto pelo campo de pasta.
-- **Nada é gravado** nos arquivos do contexto nesta fase.
+- **A única escrita é o status humano**: o app altera somente a célula `Status`
+  da seção Ativas e a linha `- Ativas: N` de `pendencias.md`.
 - Os `.md` continuam sendo a fonte da verdade; o painel é um espelho visual.
 - **Uso local**: o desktop não abre porta de rede; a versão 0.1 só aceita
   `127.0.0.1`/`::1` e hosts locais.
@@ -66,17 +89,19 @@ status, prioridade, origem e filtros sem gastar contexto do agente.
 
 ## 2. Regras que não podem ser quebradas
 
-1. **Hoje: somente leitura.** Nenhuma função do desktop grava em
-   `pendencias.md`, `estado-atual.md` ou em qualquer arquivo do projeto. A
-   evolução para gerenciador/editor é deliberada e está na seção 13.
+1. **Escrita mínima e isolada.** Só `nucleo/gravador.js` escreve, e só em
+   `pendencias.md`: a célula `Status` de uma linha da seção Ativas e a linha
+   `- Ativas: N`. Nenhum outro arquivo do projeto é gravado. Não mover linhas
+   entre seções (Opção A).
 2. **`concluido` e `descartado` são exclusivos do usuário.** O agente nunca os
-   marca; no futuro, o painel poderá oferecê-los como clique humano explícito.
+   marca; o painel oferece os dois como clique humano explícito, com
+   confirmação.
 3. **Ferramenta externa.** O painel não entra em `contexto/`, `public/` nem no
    git de um projeto gerenciado.
 4. **Todo texto dos `.md` entra com `textContent`**, nunca `innerHTML`. Os
    arquivos são escritos por IA e por pessoas; tratar como não confiável.
-5. **`nucleo/leitor.js` é puro e somente leitura.** Escrita futura fica isolada
-   em arquivo próprio (`nucleo/gravador.js`).
+5. **`nucleo/leitor.js` é puro e somente leitura.** A escrita fica isolada em
+   `nucleo/gravador.js`, com gravação atômica e detecção de alteração externa.
 6. **Desktop sem servidor HTTP.** Não há porta, `Host` ou `REMOTE_ADDR` a
    validar; a tela fala com o processo principal por IPC.
 7. **Electron seguro.** `contextIsolation`, `sandbox`, `nodeIntegration` desligado,
@@ -88,23 +113,25 @@ status, prioridade, origem e filtros sem gastar contexto do agente.
 ## 3. Estrutura do repositório
 
 ```text
-raiz/                        versão 0.12 (desktop)
+raiz/                        versão 0.13 (desktop)
 ├── AGENTS.md                instruções do agente
 ├── documentacao.md          este documento
 ├── README.md                entrada curta
-├── package.json             versão 0.12.0, scripts e build
+├── package.json             versão 0.13.0, scripts e build
 ├── package-lock.json        lock das dependências de desenvolvimento
 ├── electron/
 │   ├── main.js              janela, IPC, diálogos, instância única, dados/
-│   └── preload.js           contextBridge (ler, listar, escolherPasta, abrirPasta)
+│   └── preload.js           contextBridge (ler, alterarStatus, versao, listar, escolherPasta, abrirPasta)
 ├── nucleo/
-│   └── leitor.js            porte de leitor.php; puro e somente leitura
+│   ├── leitor.js            porte de leitor.php; puro e somente leitura
+│   └── gravador.js          única escrita: status em pendencias.md (atômica)
 ├── tela/
 │   ├── index.html           estrutura + CSP
-│   ├── painel.js            IPC, cards, filtros, auto-refresh
+│   ├── painel.js            IPC, cards, filtros, status, auto-refresh
 │   └── painel.css           aparência e tema
 ├── testes/
 │   ├── leitor.test.js       testes do leitor (node:test)
+│   ├── gravador.test.js     testes do gravador (node:test)
 │   ├── smoke-electron.js    abre o app via CDP, testa e fecha
 │   └── fixtures/projeto/    projeto de exemplo com contexto
 ├── Insrucoes/               modelo de contexto e guia de ambiente
@@ -132,10 +159,11 @@ incorporado a este documento; o segundo foi preservado em `old/`.
 | Janela, seletor de pasta, IPC, pasta `dados/` | `electron/main.js` |
 | Ponte segura para a tela | `electron/preload.js` |
 | Interpretar Markdown (tabelas, yaml, anotações) | `nucleo/leitor.js` |
+| Gravar status em `pendencias.md` (atômico) | `nucleo/gravador.js` |
 | Estrutura da tela | `tela/index.html` |
-| Buscar via IPC, desenhar cards, filtros, auto-refresh | `tela/painel.js` |
+| Buscar via IPC, desenhar cards, filtros, status, auto-refresh | `tela/painel.js` |
 | Aparência | `tela/painel.css` |
-| Testes do leitor | `testes/leitor.test.js` |
+| Testes do leitor e do gravador | `testes/leitor.test.js`, `testes/gravador.test.js` |
 | Teste de fumaça do Electron | `testes/smoke-electron.js` |
 | Versão 0.1 web/PHP | `old/` |
 
@@ -145,11 +173,12 @@ incorporado a este documento; o segundo foi preservado em `old/`.
 
 - Versão 0.1: painel web em PHP (legado).
 - Versão 0.12: desktop Electron — Fase 1 + reestruturação.
-- **Cada etapa concluída sobe um minor**: `0.12.0` → `0.13.0` → `0.14.0`.
+- Versão 0.13: alteração manual de status + renomeação visível + rodapé.
+- **Cada etapa concluída sobe um minor**: `0.13.0` → `0.14.0` → `0.15.0`.
 - O número aparece em `package.json`, neste documento, no `README.md` e na tag
   do Git.
 - A tag `v0.1` aponta para o commit da versão web original; a `v0.12` aponta
-  para o commit da reestruturação desktop.
+  para o commit da reestruturação desktop; a `v0.13` para o gerenciador.
 - Commit e tag só são criados com `PODE COMMITAR`.
 
 ### Histórico de versões
@@ -158,16 +187,17 @@ incorporado a este documento; o segundo foi preservado em `old/`.
 |---|---|---|---|
 | 0.1 | commit `d02e86b` | Painel web em PHP: tela, API JSON, leitor de `pendencias.md`/`estado-atual.md`, `.bat`, somente leitura. | `php -l`, uso manual |
 | 0.12.0 | 2026-12-05 | App desktop Electron portátil; porte do leitor para Node; janela, seletor nativo, IPC seguro, CSP, pasta `dados/`; build em pasta e `.exe` único; versão web movida para `old/`; `AGENTS.md` + `documentacao.md`; README curto; versionamento por etapa. | 11 testes do leitor; smoke dev, empacotado e `.exe`; paridade PHP × Node; build `dir` e `portable` |
+| 0.13.0 | 2026-12-07 | **Gerenciador de Contexto**: alteração manual de status (Opção A) em `nucleo/gravador.js`, com gravação atômica e hash de alteração externa; IPC `painel:alterarStatus` e `painel:versao`; contadores por status; confirmação para concluído/descartado; rodapé com versão; renomeação visível, `appId`, artefatos e chave de `localStorage`; 8 testes do gravador; smoke passa a alterar status em cópia temporária. | `npm test` (19); `npm run smoke`; smoke do empacotado e do `.exe` único; `node --check` em todos os arquivos |
 
-> A tag `v0.12` marca o commit da reestruturação desktop. A tag `v0.1` marca o
-> commit original da versão web em PHP.
+> A tag `v0.13` marca o commit da alteração de status. A `v0.12` marca a
+> reestruturação desktop; a `v0.1`, a versão web em PHP.
 
 ## 5. Como usar
 
-### Desktop (0.12)
+### Desktop (0.13)
 
 1. Copie a pasta `dist\win-unpacked` inteira (ou use o release).
-2. Execute `Painel de Contexto.exe`.
+2. Execute `Gerenciador de Contexto.exe`.
 3. Clique em **Procurar…** e escolha a raiz do projeto (com `contexto/` dentro)
    ou a própria pasta do contexto.
 4. **Carregar**. A última pasta fica lembrada.
@@ -177,6 +207,8 @@ Extras da tela:
 - **Atualizar sozinho (10 s)**: recarrega enquanto o agente trabalha.
 - **Atualizar agora**: força a leitura.
 - **Abrir pasta**: abre a pasta do contexto no Explorer.
+- **Alterar status**: abre as cinco opções e grava a escolha em
+  `pendencias.md`; concluído/descartado pedem confirmação.
 - Filtros: Ativas, Pendente, Parcial, Em análise, Origem: anotação, Concluídas,
   Descartadas, Todas.
 
@@ -188,8 +220,8 @@ instalação, registro no Windows, porta ou navegador.
 - **Pasta** (`npm run dist`): `dist\win-unpacked`. Abre na hora; é o formato
   recomendado.
 - **Arquivo único** (`npm run dist:portable`):
-  `dist\PainelContexto-portatil-<versão>.exe`. O NSIS extrai o app para o TEMP a
-  cada abertura; por isso demora mais.
+  `dist\GerenciadorDeContexto-portatil-<versão>.exe`. O NSIS extrai o app para o
+  TEMP a cada abertura; por isso demora mais.
 - Tamanhos observados na 0.12: pasta ~358 MB; `.exe` único ~105 MB; extração
   observada em ~30 s nesta máquina.
 
@@ -204,28 +236,36 @@ Requer PHP 8.1+. A documentação completa está em `old/painel-contexto.md`.
 
 ```text
 tela/painel.js
-  window.painel.ler(pasta)
-        │  contextBridge + IPC
-        ▼
-electron/main.js  (ipcMain.handle)
-        │
-        ▼
-nucleo/leitor.js  (resolverPasta, lerPendencias, lerEstado)
-        │
-        ▼
-{ ok: true, dados: { raiz, contexto, estado, pendencias, lidoEm } }
+  window.painel.ler(pasta)            window.painel.alterarStatus(pasta, id, status, revisao)
+        │  contextBridge + IPC            │  contextBridge + IPC
+        ▼                                 ▼
+electron/main.js  (ipcMain.handle)  electron/main.js
+        │                                 │
+        ▼                                 ▼
+nucleo/leitor.js                  nucleo/gravador.js (atômico)
+  (resolverPasta, lerPendencias,    (revisao, alterarStatus)
+   lerEstado)
+        │                                 │
+        ▼                                 ▼
+{ ok, dados: { raiz, contexto,     { ok, dados: { alterado, statusAnterior,
+  estado, pendencias, revisao,       statusNovo, ativas, aviso, revisao } }
+  lidoEm } }
 ```
 
 A tela nunca recebe `fs`, `shell` ou `require`. O processo principal valida o
-caminho, lê apenas os dois arquivos do contexto e devolve JSON.
+caminho, lê apenas os dois arquivos do contexto e devolve JSON (incluindo a
+revisão do `pendencias.md`, usada para detectar alteração externa).
 
 ### Processo principal (`electron/main.js`)
 
 - Cria a janela (1180×800, mínimo 720×520), com `show: false` até
   `ready-to-show`.
 - `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`.
-- Registra IPC: `painel:ler`, `painel:listar`, `painel:escolherPasta`,
-  `painel:abrirPasta`.
+- Registra IPC: `painel:ler`, `painel:alterarStatus`, `painel:versao`,
+  `painel:listar`, `painel:escolherPasta`, `painel:abrirPasta`.
+- `painel:alterarStatus` resolve a pasta, valida o alvo e chama o gravador;
+  erros voltam como `{ ok: false, erro }`.
+- `painel:versao` devolve `app.getVersion()` para o rodapé.
 - Abre o seletor nativo de pasta (`dialog.showOpenDialog`).
 - Instância única: segunda execução foca a janela existente.
 - Bloqueia navegação para fora; links `http(s)` abrem no navegador padrão.
@@ -239,7 +279,8 @@ Expõe somente:
 
 ```js
 window.painel = {
-  ler(pasta), listar(pasta), escolherPasta(inicial), abrirPasta(caminho),
+  ler(pasta), alterarStatus(pasta, id, status, revisao), versao(),
+  listar(pasta), escolherPasta(inicial), abrirPasta(caminho),
   plataforma
 }
 ```
@@ -252,9 +293,10 @@ window.painel = {
 
 ## 7. O que o painel lê e como interpreta
 
-Lê **apenas** `pendencias.md` e `estado-atual.md`. Não lê `log.md`,
-`decisoes.md`, `armadilhas.md`, `padroes-projeto.md`, `mapa.md`, `telas/` nem
-`arquivo/`.
+Lê **apenas** `pendencias.md` e `estado-atual.md` e escreve **apenas** a célula
+`Status` da seção Ativas e a linha `- Ativas: N` de `pendencias.md`. Não lê
+`log.md`, `decisoes.md`, `armadilhas.md`, `padroes-projeto.md`, `mapa.md`,
+`telas/` nem `arquivo/`.
 
 ### 7.1 Resolução da pasta
 
@@ -331,6 +373,29 @@ fixtures e no template vazio, com resultado **idêntico**.
 
 Ao mudar o formato, alterar **os dois leitores** e rodar `npm test` + `php -l`.
 
+### 7.6 Formato aceito pelo gravador (Opção A)
+
+`nucleo/gravador.js` só altera o arquivo chamado `pendencias.md` (nome do
+arquivo validado). O contrato:
+
+1. Localiza a primeira tabela da seção cujo título começa com `Ativas`.
+2. Exige as colunas `ID` e `Status` (busca por prefixo normalizado).
+3. Altera **somente** o conteúdo da célula `Status` da linha cujo ID é
+   `P-###`; o resto da linha (incluindo `\|` escapado) permanece idêntico.
+4. Recalcula `- Ativas: N` somando os status `pendente`, `parcial` e `analise`
+   — inclusive da linha alterada. Se a linha não existir, grava a célula e
+   devolve aviso de que o resumo não foi atualizado.
+5. Status aceitos: `pendente`, `parcial`, `analise`, `concluido`, `descartado`.
+   Qualquer outro é recusado.
+6. Itens das seções Concluídas/Descartadas **não** são alteráveis: o status é
+   fixado pela seção.
+7. Preserva BOM e o tipo de quebra de linha (CRLF/CR/LF).
+8. Gravação atômica: escreve um temporário na mesma pasta e renomeia por cima.
+9. **Detecção de alteração externa**: compara o hash SHA-256 devolvido pela
+   leitura (`revisao`) antes e imediatamente antes de renomear. Se o arquivo
+   mudou fora do app, recusa e pede recarga.
+10. Se o status pedido é igual ao atual, não reescreve o arquivo.
+
 ## 8. Interface
 
 ### O que a tela mostra
@@ -340,13 +405,18 @@ Ao mudar o formato, alterar **os dois leitores** e rodar `npm test` + `php -l`.
 - **Alerta de inconsistência**: aparece se “Ativas” declarado no resumo for
   diferente do calculado pela tabela.
 - **Contadores**: Ativas, Pendente, Parcial, Em análise, Concluídas,
-  Descartadas.
+  Descartadas — contados por status, incluindo itens históricos.
 - **Filtros**: Ativas (padrão), Pendente, Parcial, Em análise, Origem:
   anotação, Concluídas, Descartadas, Todas.
 - **Anotações manuais**: lista do bloco de `estado-atual.md`; sem ID aparece
   marcado `[sem ID]`.
 - **Cards**: ID, selo de status, `Pri N`, selo “anotação”, título, motivo e meta
   (origem, dono, evidência, data).
+- **Alterar status** (só na seção Ativas): abre as cinco opções; a atual fica
+  marcada; concluído/descartado pedem confirmação; o resultado recarrega a
+  pasta e mostra aviso em caso de resumo ausente ou erro.
+- **Rodapé fixo**: canto inferior direito, com `Gerenciador de Contexto · vX.Y.Z`
+  vindo de `app.getVersion()`.
 
 ### Ordenação dos cards
 
@@ -356,8 +426,8 @@ Ao mudar o formato, alterar **os dois leitores** e rodar `npm test` + `php -l`.
 
 ### Comportamentos
 
-- Última pasta em `localStorage` (chave `painel-contexto.pasta`) e recarregada
-  ao abrir.
+- Última pasta em `localStorage` (chave `gerenciador-contexto.pasta`, migrando
+  de `painel-contexto.pasta`) e recarregada ao abrir.
 - **Atualizar sozinho** usa `setInterval` de 10 s chamando `carregar()`.
 - **Procurar…** usa o seletor nativo; ao escolher, carrega.
 - **Abrir pasta** abre a pasta do contexto no Explorer.
@@ -370,20 +440,21 @@ Ao mudar o formato, alterar **os dois leitores** e rodar `npm test` + `php -l`.
 | Comando | O que faz |
 |---|---|
 | `npm start` | Abre o app em desenvolvimento |
-| `npm test` | Roda os testes do leitor (sem Electron) |
-| `npm run smoke` | Abre o app, testa o IPC e fecha |
+| `npm test` | Roda os testes do leitor e do gravador (sem Electron) |
+| `npm run smoke` | Abre o app, testa o IPC, altera status em cópia temporária e fecha |
 | `npm run dist` | Gera `dist\win-unpacked` (pasta portátil) |
 | `npm run dist:portable` | Gera o `.exe` único |
 
 ### Configuração (`package.json`)
 
 - `main`: `electron/main.js`.
-- `build.appId`: `br.com.painelcontexto.app`.
-- `build.productName`: `Painel de Contexto`.
+- `build.appId`: `br.com.gerenciadordecontexto.app`.
+- `build.productName`: `Gerenciador de Contexto`.
 - `build.files`: `electron/`, `nucleo/`, `tela/`, `favicon.ico`,
   `package.json`.
 - `build.win.target`: `dir` x64.
-- `build.portable.artifactName`: `PainelContexto-portatil-${version}.exe`.
+- `build.portable.artifactName`:
+  `GerenciadorDeContexto-portatil-${version}.exe`.
 - `asar: true`.
 
 ### Observações
@@ -399,16 +470,20 @@ Ao mudar o formato, alterar **os dois leitores** e rodar `npm test` + `php -l`.
 
 ### Automatizados
 
-- `npm test`: 11 testes do leitor — normalização, `dividirLinha` com `\|`,
+- `npm test`: 19 testes — 11 do leitor (normalização, `dividirLinha` com `\|`,
   resolução de pasta, três seções, campos, template vazio, inconsistência,
-  yaml, anotações e listagem de pastas.
+  yaml, anotações e listagem de pastas) + 8 do gravador (célula única, pipe
+  escapado, contagem, reabertura, alteração externa, seções fixas, validação,
+  BOM/CRLF, resumo ausente e status igual).
 - `npm run smoke`: abre o Electron com depuração remota, espera a ponte
-  `window.painel`, chama `ler` no fixture e confere título, contexto, ativas,
-  dia e primeiro ID; fecha sozinho.
+  `window.painel`, chama `ler` no fixture, confere título, versão, rodapé,
+  contexto, ativas, dia e primeiro ID; copia o fixture para uma pasta
+  temporária, altera `P-001` para `concluido`, relê e confere 2 ativas; fecha
+  sozinho.
 - Smoke do empacotado:
-  `node testes/smoke-electron.js "dist\win-unpacked\Painel de Contexto.exe"`.
+  `node testes/smoke-electron.js "dist\win-unpacked\Gerenciador de Contexto.exe"`.
 - Smoke do `.exe` único:
-  `node testes/smoke-electron.js "dist\PainelContexto-portatil-0.12.0.exe"`.
+  `node testes/smoke-electron.js "dist\GerenciadorDeContexto-portatil-0.13.0.exe"`.
 
 ### Manuais/contratuais
 
@@ -424,6 +499,8 @@ Ao mudar o formato, alterar **os dois leitores** e rodar `npm test` + `php -l`.
 - `status` ou `ID` fora do padrão ⇒ fora da contagem ou ignorado.
 - O painel mostra só os dois arquivos; não calcula nada a partir do `log.md` ou
   do git.
+- A escrita é só da célula `Status` + linha `- Ativas:`; **não move linhas**
+  entre Ativas/Concluídas/Descartadas (Opção A).
 - Auto-refresh por polling de 10 s (será trocado por `fs.watch`).
 - Build x64; não há arm64 configurado.
 - Sem assinatura de código/auto-update.
@@ -461,13 +538,21 @@ Ao mudar o formato, alterar **os dois leitores** e rodar `npm test` + `php -l`.
 - decidir o futuro da versão web 0.1 (manter, congelar ou remover);
 - revisar dependências de build antes de publicar.
 
-### Fase 4 — gerenciador/editor
+### Fase 4 — gerenciador/editor (parcial na 0.13)
+
+Concluído na 0.13:
 
 - escrita isolada em `nucleo/gravador.js` (nunca no leitor);
 - gravação atômica (temporário + renomear);
-- hash/data de modificação para detectar alteração externa;
-- confirmação explícita, backup do `AGENTS.md` e recálculo de “Ativas”;
-- respeitar as regras da seção 2 e o contrato da seção 7.
+- hash para detectar alteração externa;
+- confirmação explícita para concluído/descartado e recálculo de “Ativas”.
+
+Pendente:
+
+- editar outros campos (título, prioridade, motivo, dono);
+- mover itens entre seções (ou decidir manter a Opção A);
+- registrar alterações no `log.md`;
+- backup do `AGENTS.md` ao instalar contexto.
 
 ### Fase 5 — instalador de contexto
 
@@ -495,13 +580,14 @@ Verificar `git status`/`git log` e o código relevante.
 ## 15. Pontos em aberto
 
 - **Licença** do repositório (o agente não escolhe).
-- **Nome final** do produto e `appId`.
+- **Nome final** do produto: adotado **Gerenciador de Contexto** e
+  `br.com.gerenciadordecontexto.app` na 0.13; confirmar antes de publicar.
 - **Plataformas**: só x64 ou também arm64?
 - **Versão web 0.1**: manter, congelar ou remover no futuro?
 - **`.exe` único**: continuar gerando ou apenas a pasta portátil?
 - **Auto-update e assinatura de código**: quando e se serão adicionados.
-- **Gerenciador/editor**: quais arquivos serão editáveis primeiro e como
-  registrar no `log.md`.
+- **Gerenciador/editor**: manter a Opção A (só status) ou permitir mover itens
+  entre seções e editar outros campos? Como registrar no `log.md`?
 - **Instalação de contexto**: política para arquivos já existentes e backup do
   `AGENTS.md`.
 - **Idioma**: documentação e interface só em pt-BR ou também em inglês?

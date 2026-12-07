@@ -47,6 +47,7 @@
 
 body {
     margin: 0;
+    padding-bottom: 32px;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     background: var(--fundo);
     color: var(--texto);
@@ -168,6 +169,45 @@ main { max-width: 1100px; margin: 0 auto; padding: 20px; }
 .pend-titulo { font-weight: 600; margin: 4px 0; }
 .pend-meta { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--suave); font-size: .85rem; }
 .pend-motivo { margin: 4px 0; font-size: .92rem; }
+
+.btn-status { margin-left: auto; padding: 3px 10px; font-size: .8rem; }
+
+.status-painel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    padding: 8px;
+    border-top: 1px dashed var(--borda);
+    background: var(--fundo);
+    border-radius: 6px;
+}
+.status-opcao {
+    padding: 3px 10px;
+    font-size: .82rem;
+    background: var(--card);
+    color: var(--texto);
+    border-color: var(--borda);
+}
+.status-opcao.atual { background: var(--azul); color: #fff; border-color: var(--azul); }
+.status-opcao:disabled { cursor: default; opacity: .75; }
+
+.versao {
+    position: fixed;
+    right: 10px;
+    bottom: 8px;
+    z-index: 10;
+    padding: 2px 8px;
+    border: 1px solid var(--borda);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--suave);
+    font-size: .75rem;
+    line-height: 1.4;
+    pointer-events: none;
+    opacity: .92;
+}
 
 .selo {
     display: inline-block;
