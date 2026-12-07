@@ -25,6 +25,8 @@ ultimo_id: P-000
 - Pendência confirmada como decisão sai daqui e vira decisão em `decisoes.md`.
 - Nada é apagado sem destino.
 - Transições e captura de anotações: `AGENTS.md`.
+- Todo bug/tarefa/bloqueio conhecido entra aqui (ou vira armadilha). Não fica
+  solto em `estado-atual.md`.
 
 ## Resumo
 

@@ -61,9 +61,9 @@
 | decisão particular deste projeto (exceção ou adição ao padrão) | `decisoes.md` |
 | como algo quebra (sintoma → causa → ação) | `armadilhas.md` |
 | como a tela/feature funciona hoje | `telas/<tela>.md` |
-| onde estamos agora (resumo, próximo passo) | `estado-atual.md` |
-| anotações manuais (ideias brutas do usuário) | `estado-atual.md` |
-| registro, ID, prioridade e status das pendências | `pendencias.md` |
+| onde estamos agora (snapshot curto, próximo passo) | `estado-atual.md` (não backlog) |
+| anotações manuais (ideias brutas do usuário) | `estado-atual.md` § Anotações manuais |
+| registro, ID, prioridade e status das pendências | `pendencias.md` (registro único) |
 | quando mudou e por quê | `log.md` |
 
 Fora do dono, só ponteiro de 1 linha. **Nunca repetir a mesma frase em 2

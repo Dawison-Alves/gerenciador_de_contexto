@@ -73,11 +73,12 @@ oferecer reconstruir; futuro → erro de data. Não mexer em
 `ultima_atualizacao`. Confirmar em 1–2 linhas.
 
 **"Atualize o contexto" (checkpoint, não fecha):** reescrever
-`estado-atual.md` denso, **preservando o bloco "Anotações manuais"**; checar
-colisão com esse bloco antes de mexer em código/doc; `ultima_atualizacao` =
-agora; `status_dia` inalterado; entrada no topo do `log.md` (1 linha: o quê ·
-por quê); atualizar o `.md` da tela e revisar/atualizar `doc_revisada_em` no
-frontmatter dela; `decisoes.md` só se decisão permanente mudou. Rodar
+`estado-atual.md` como **snapshot curto** (não backlog), **preservando o bloco
+"Anotações manuais"**; checar colisão com esse bloco antes de mexer em
+código/doc; `ultima_atualizacao` = agora; `status_dia` inalterado; entrada no
+topo do `log.md` (1 linha: o quê · por quê); atualizar o `.md` da tela e
+revisar/atualizar `doc_revisada_em` no frontmatter dela; `decisoes.md` só se
+decisão permanente mudou. Rodar
 `node contexto/ferramentas/checar-sincronia.js` e corrigir o que ele apontar;
 sem Node, fazer a mesma conferência à mão (data de commit/modificação dos
 arquivos da tela × `doc_revisada_em`).
@@ -86,6 +87,11 @@ arquivos da tela × `doc_revisada_em`).
 `contexto/arquivo/log-AAAA-MM.md`, restando 10 no log ativo.
 **Registrar no log o que saiu das pendências** (resolvido ou abandonado) —
 pendência que some sem motivo vira ponto cego. Não alterar código/banco/config.
+**`estado-atual.md` não é backlog:** não criar seção "Conhecido/a resolver", não
+repetir contagem/lista de `pendencias.md`, não copiar visão/decisão/detalhe de
+tela. Bug/tarefa acionável → `pendencias.md` (P-###). Alerta recorrente
+(sintoma→causa→ação) → `armadilhas.md`. `Próximo passo` = 1 ação concreta; o
+resto vira/permanece em `pendencias.md`.
 **Git:** commitar o que mudou em um commit por assunto (código e docs juntos;
 só docs = `docs: ...`); mensagem curta no imperativo. `git push` no fim.
 
@@ -110,7 +116,9 @@ campo próprio. Pendências de origem `anotacao` entram na mesma contagem e têm
 prioridade de análise: citar no início da sessão/checkpoint antes das demais.
 Concluída com dono vai para o histórico do dono; sem dono fica na seção própria
 de `pendencias.md`. Pendência confirmada como decisão sai de `pendencias.md` e
-vira decisão normal em `decisoes.md`. Nada é apagado sem destino.
+vira decisão normal em `decisoes.md`. Nada é apagado sem destino. **Todo
+bug/tarefa/bloqueio conhecido entra aqui** (mesmo que apareça no "Próximo
+passo"); não fica solto em `estado-atual.md`.
 
 **"Encerrar o dia" (único que fecha):** se `dia_de_trabalho` for `null`,
 avisar que o dia não foi aberto e parar. Caso contrário, rodar o checkpoint se
@@ -120,14 +128,17 @@ dia.
 
 **Auto-preenchimento (permanente):** ao confirmar fato novo, preencher o dono
 da camada correta no checkpoint/tarefa: particularidade ou exceção →
-`decisoes.md`; comportamento de tela/feature → `telas/`; dado de estado →
-`estado-atual.md`, `log.md` ou `pendencias.md`. **Nunca** editar
-`padroes-projeto.md` nem `AGENTS.md` sem comando explícito. Substituir
-`[DEFINIR]`/placeholder só nos arquivos editáveis. Não pedir preenchimento
-manual. Só perguntar quando houver ambiguidade real ou risco de registrar
-errado; pergunta fica na conversa, não vira linha no contexto. Conflito entre
-padrão e decisão vira pergunta, não decisão automática. Fora de tarefa
-autorizada ou checkpoint, só explicar onde alterar.
+`decisoes.md`; comportamento de tela/feature → `telas/`; alerta recorrente →
+`armadilhas.md`; item acionável (bug/tarefa/bloqueio) → `pendencias.md`; resumo
+de estado/andamento → `estado-atual.md`; rastro de mudança → `log.md`. **Nunca
+misturar donos** (ex.: bug conhecido não fica em `estado-atual.md`, fica em
+`pendencias.md` e/ou `armadilhas.md`). **Nunca** editar `padroes-projeto.md` nem
+`AGENTS.md` sem comando explícito. Substituir `[DEFINIR]`/placeholder só nos
+arquivos editáveis. Não pedir preenchimento manual. Só perguntar quando houver
+ambiguidade real ou risco de registrar errado; pergunta fica na conversa, não
+vira linha no contexto. Conflito entre padrão e decisão vira pergunta, não
+decisão automática. Fora de tarefa autorizada ou checkpoint, só explicar onde
+alterar.
 
 ## Documentação
 Um dono por informação (tabela em `contexto/mapa.md`). Bullet curto, um fato

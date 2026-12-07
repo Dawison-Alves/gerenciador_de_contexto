@@ -18,23 +18,25 @@ status_dia: null           # aberto | fechado (da jornada; o projeto não termin
 
 ---------------------------------------------------------------------------------------------
 
-> YYYY-MM-DD HH:MM — resumo curto do último checkpoint/fechamento. O que mudou,
-> por quê, o que ficou pendente. Sem código aqui; detalhe vai no dono.
-> `contexto/arquivo/estado-AAAA-MM.md`; o rastro curto continua no `log.md`.
+> Snapshot curto do estado atual. **Não é backlog.**
+> Não criar seção "Conhecido/a resolver" nem listar bugs/pendências aqui.
+> Problema/tarefa acionável → `pendencias.md` (P-###). Alerta recorrente →
+> `armadilhas.md`. Detalhe de tela → `telas/<tela>.md`. Decisão → `decisoes.md`.
+> Resumo curto do último checkpoint (o quê / por quê / o que ficou pendente como
+> ponteiro). O rastro curto continua no `log.md`.
 
 ## Funciona
 
 - [Feature/tela] — resumo curto do comportamento atual.
-- [Feature/tela] — resumo curto.
 
 ## Pendências
 
 - Registro único em `pendencias.md` (contagem e fila ativa). Este arquivo não
-  conta.
+  conta, não repete contagem e não lista itens.
 
 ## Próximo passo
 
-1. [Primeira ação concreta do projeto]
+1. [Uma ação concreta. Se virar lista, o resto vai para `pendencias.md`.]
 
 ## Documentação
 
